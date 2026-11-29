@@ -19,7 +19,6 @@ export LC_ALL=C
 kernel_src_dir="${LIVE_PERSISTENCE_KERNEL_SRC:-/boot}"
 persistence_label='persistence'
 boot_label='persistbootx'
-cmdline_file="${PERSISTENT_BOOT_CMDLINE_FILE:-/proc/cmdline}"
 
 ## Provisioning mode: persistence-setup calls this right after creating and
 ## formatting the boot partition, before any overlay is active. In that mode the
@@ -36,8 +35,7 @@ kernel_version="${kernel_version:-}"
 ## If no persistence overlay is active, exit -- but provisioning has no active
 ## overlay yet and must still populate the freshly-formatted boot area.
 if [ "${provision_mode}" != 'true' ]; then
-   if [ ! -r "${cmdline_file}" ] \
-      || ! grep --quiet --extended-regexp -- "rd[.]live[.]overlay=LABEL=${persistence_label}(:|[[:space:]]|\$)" "${cmdline_file}"; then
+   if ! [[ "$(get-kernel-param "rd.live.overlay=LABEL")" =~ "${persistence_label}"(:|[[:space:]]|$) ]]; then
       exit 0
    fi
 fi
