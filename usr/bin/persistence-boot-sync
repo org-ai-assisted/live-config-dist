@@ -35,7 +35,10 @@ kernel_version="${kernel_version:-}"
 ## If no persistence overlay is active, exit -- but provisioning has no active
 ## overlay yet and must still populate the freshly-formatted boot area.
 if [ "${provision_mode}" != 'true' ]; then
-   if ! [[ "$(get-kernel-param "rd.live.overlay=LABEL" "${PERSISTENT_BOOT_CMDLINE_FILE:-/proc/cmdline}")" =~ "${persistence_label}"(:|[[:space:]]|$) ]]; then
+   ## get-kernel-param returns the overlay spec as 'LABEL=<value>'. Anchor on
+   ## '^LABEL=<label>' so a different label whose name merely ENDS with ours
+   ## (e.g. 'LABEL=mypersistence') is not mistaken for our 'persistence' overlay.
+   if ! [[ "$(get-kernel-param "rd.live.overlay=LABEL" "${PERSISTENT_BOOT_CMDLINE_FILE:-/proc/cmdline}")" =~ ^LABEL="${persistence_label}"(:|[[:space:]]|$) ]]; then
       exit 0
    fi
 fi
