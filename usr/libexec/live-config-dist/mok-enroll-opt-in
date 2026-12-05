@@ -58,14 +58,7 @@ mok_enroll_opt_in() {
       printf '%s\n' "$0: vbox-guest-installer not present, skipping VirtualBox GA module signing."
    fi
 
-   mok_pub_state='MISSING'
-   if [ -f "${dkms_mok_public_file}" ]; then
-      mok_pub_state='present'
-      mok_log "run: creating legacy-dist mok-ok flag"
-      mkdir --parents -- /var/lib/legacy-dist/do_once
-      touch -- /var/lib/legacy-dist/do_once/mok-ok
-   fi
-   mok_log "done: mok.pub ${mok_pub_state}"
+   mok_log "done"
    printf '%s\n' "$0: done; public cert for enrollment is at ${dkms_mok_public_file}."
 }
 
