@@ -4,7 +4,7 @@
 ## See the file COPYING for copying conditions.
 
 ## Opt-in Secure Boot MOK setup during a Calamares install. This is disabled by
-## default, and only does anything on UEFI systems.. It deliberately does not
+## default, and only does anything on UEFI systems. It deliberately does not
 ## run 'mokutil --import'.
 
 ## provides was_executed
