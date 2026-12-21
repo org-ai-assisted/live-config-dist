@@ -9,11 +9,12 @@ set -o errexit
 set -o nounset
 set -o errtrace
 set -o pipefail
+shopt -s inherit_errexit
+shopt -s shift_verbose
+export LC_ALL=C
 
 setxkbmap_output="$(setxkbmap -query)"
 kb_layout="$(awk '/layout/{ print $2 }' <<< "${setxkbmap_output}")"
 kb_variant="$(awk '/variant/{ print $2 }' <<< "${setxkbmap_output}")"
 kb_options="$(awk '/options/{ print $2 }' <<< "${setxkbmap_output}")"
-printf '%s\n' "${kb_layout}" "${kb_variant}" "${kb_options}" > /dev/shm/fixkb-layout
-
-mount --bind /dev/shm "$1"/dev/shm
+printf '%s\n' "${kb_layout}" "${kb_variant}" "${kb_options}" > "$1/fixkblayout.live-config-dist"

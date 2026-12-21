@@ -20,18 +20,31 @@ kernel_src_dir="${LIVE_PERSISTENCE_KERNEL_SRC:-/boot}"
 persistence_label='persistence'
 boot_label='persistbootx'
 
-## If no persistence overlay is active, exit.
-if ! [[ "$(get-kernel-param "rd.live.overlay=LABEL")" =~ "${persistence_label}"(:|[[:space:]]|$) ]]; then
-   exit 0
+## If PERSISTENCE_BOOT_SYNC_PROVISION is 'true', this script will set up
+## persistence partitions for the first time rather than maintaining already
+## in-use partitions. Note that we will must exit non-zero on errors in
+## provisioning mode or the caller won't know anything went wrong. We must exit
+## zero otherwise though to avoid breaking upgrades.
+provision_mode="${PERSISTENCE_BOOT_SYNC_PROVISION:-false}"
+provision_luks_uuid="${PERSISTENCE_BOOT_SYNC_LUKS_UUID:-}"
+
+if [ "${provision_mode}" != 'true' ]; then
+   ## If no persistence overlay is active, exit.
+   if ! [[ "$(get-kernel-param "rd.live.overlay=LABEL" "${PERSISTENT_BOOT_CMDLINE_FILE:-/proc/cmdline}")" =~ ^"${persistence_label}"(:|[[:space:]]|$) ]]; then
+      exit 0
+   fi
 fi
 
 ## File might be missing mid-upgrade in theory.
 persistent_boot_lib="${HELPER_SCRIPTS_PATH:-}/usr/libexec/helper-scripts/persistent-boot.sh"
 if [ ! -r "${persistent_boot_lib}" ]; then
    printf '%s\n' "WARNING: live-persistence boot sync: '${persistent_boot_lib}' missing, kernels not synced." >&2
+   if [ "${provision_mode}" = 'true' ]; then
+      exit 1
+   fi
    exit 0
 fi
-# shellcheck source=../../../../helper-scripts/usr/libexec/helper-scripts/persistent-boot.sh
+# shellcheck source=../../../helper-scripts/usr/libexec/helper-scripts/persistent-boot.sh
 source "${persistent_boot_lib}"
 
 seed_mount_dir=''
@@ -47,7 +60,7 @@ boot_sync_cleanup() {
 trap boot_sync_cleanup EXIT
 
 sync_boot_area() {
-   local boot_dev luks_uuid luks_rc cmdline boot_dir install_exit_code
+   local boot_dev luks_uuid luks_rc cmdline cmdline_build_rc boot_dir install_exit_code
 
    boot_dev="$(persistent_boot_device "${boot_label}")"
    if [ -z "${boot_dev}" ]; then
@@ -55,11 +68,17 @@ sync_boot_area() {
       return 1
    fi
 
-   luks_rc=0
-   luks_uuid="$(persistent_boot_luks_uuid)" || luks_rc=$?
-   if [ "${luks_rc}" -eq 2 ]; then
-      printf '%s\n' "live-persistence boot sync: malformed rd.luks.uuid in the cmdline, refusing." >&2
-      return 1
+   if [ "${provision_mode}" = 'true' ]; then
+      ## The luks UUID won't be on the command line and is provided by the
+      ## caller.
+      luks_uuid="${provision_luks_uuid}"
+   else
+      luks_rc=0
+      luks_uuid="$(persistent_boot_luks_uuid)" || luks_rc=$?
+      if [ "${luks_rc}" -eq 2 ]; then
+         printf '%s\n' "live-persistence boot sync: malformed rd.luks.uuid in the cmdline, refusing." >&2
+         return 1
+      fi
    fi
 
    seed_mount_dir="$(mktemp --directory)" || return 1
@@ -71,9 +90,15 @@ sync_boot_area() {
    persistent_boot_install "${boot_dir}" "${kernel_src_dir}" || install_exit_code="$?"
 
    ## Always regenerate the GRUB config, kernels may have been pruned.
-   cmdline="$(persistent_boot_cmdline "${persistence_label}" "${luks_uuid}")" || cmdline=''
-   if [ -n "${cmdline}" ]; then
-      persistent_boot_write_grub_cfg "${boot_dir}" "${cmdline}" || true
+   cmdline_build_rc=0
+   cmdline="$(persistent_boot_cmdline "${persistence_label}" "${luks_uuid}")" || cmdline_build_rc=$?
+   if [ "${cmdline_build_rc}" -ne 0 ] || [ -z "${cmdline}" ]; then
+      printf '%s\n' "live-persistence boot sync: failed to build the GRUB kernel command line." >&2
+      return 1
+   fi
+   if ! persistent_boot_write_grub_cfg "${boot_dir}" "${cmdline}"; then
+      printf '%s\n' "live-persistence boot sync: failed to write the GRUB config." >&2
+      return 1
    fi
 
    ## Cleanup is the responsibility of the boot_sync_cleanup trap.
@@ -85,8 +110,11 @@ sync_boot_area() {
 }
 
 if sync_boot_area; then
-   printf '%s\n' "live-persistence boot sync: kernel ${kernel_version} synced to the persistent boot area." >&2
+   printf '%s\n' "live-persistence boot sync: kernels synced to the persistent boot area." >&2
 else
-   printf '%s\n' "WARNING: live-persistence boot sync FAILED for kernel ${kernel_version}." >&2
+   printf '%s\n' "WARNING: live-persistence boot sync FAILED." >&2
+   if [ "${provision_mode}" = 'true' ]; then
+      exit 1
+   fi
 fi
 exit 0
