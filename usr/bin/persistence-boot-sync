@@ -82,7 +82,7 @@ sync_boot_area() {
    fi
 
    seed_mount_dir="$(mktemp --directory)" || return 1
-   mount -- "${boot_dev}" "${seed_mount_dir}" || return 1
+   mount --options nodev,nosuid,noexec -- "${boot_dev}" "${seed_mount_dir}" || return 1
    boot_dir="$(persistent_boot_safe_boot_dir "${seed_mount_dir}")" || return 1
 
    persistent_boot_prune "${boot_dir}" "${kernel_src_dir}"
