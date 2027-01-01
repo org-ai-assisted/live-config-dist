@@ -40,8 +40,9 @@ Presentation
         Text {
             anchors.horizontalCenter: background1.horizontalCenter
             anchors.top: background1.bottom
-            text: "Welcome!<br/>"+
+            text: "Welcome!<br>"+
                   "The rest of the installation is automated and should complete in a few minutes."
+            textFormat: Text.RichText
             wrapMode: Text.WordWrap
             width: 600
             horizontalAlignment: Text.Center

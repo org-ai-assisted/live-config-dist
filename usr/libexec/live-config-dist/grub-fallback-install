@@ -27,7 +27,7 @@ if [ -n "${TMPDIR:-}" ]; then
    printf '%s\n' "$0: DEBUG: TMPDIR exists: $(test -d "${TMPDIR}" && printf '%s' true || printf '%s' false)"
 fi
 printf '%s\n' "$0: DEBUG: grub-pc debconf:"
-debconf-show grub-pc 2>&1 || true
+debconf-show grub-pc 2>&1 | NO_COLOR=1 stcat || true
 
 system_arch="$(dpkg --print-architecture)"
 
@@ -43,7 +43,7 @@ if pkg_installed "grub-efi-${system_arch}"; then
    printf '%s\n' "grub-efi-${system_arch} grub2/force_efi_extra_removable boolean true" | debconf-set-selections
    reconfigure_rc=0
    reconfigure_output="$(dpkg-reconfigure-noninteractive "grub-efi-${system_arch}" 2>&1)" || reconfigure_rc=$?
-   printf '%s\n' "${reconfigure_output}"
+   printf '%s\n' "${reconfigure_output}" | NO_COLOR=1 stcat
    if [ "${reconfigure_rc}" -ne 0 ]; then
       printf '%s\n' "$0: ERROR: dpkg-reconfigure grub-efi-${system_arch} exited ${reconfigure_rc}" >&2
       exit "${reconfigure_rc}"
