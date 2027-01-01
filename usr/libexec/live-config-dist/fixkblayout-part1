@@ -19,5 +19,6 @@ kb_variant="$(awk '/variant/{ print $2 }' <<< "${setxkbmap_output}")"
 kb_options="$(awk '/options/{ print $2 }' <<< "${setxkbmap_output}")"
 ## Not with '>': a partition that was not formatted can have a link of this name, to a file or device
 ## of the live system. 'install' removes the link and creates a new file.
+## https://github.com/Kicksecure/live-config-dist/issues/7
 printf '%s\n' "${kb_layout}" "${kb_variant}" "${kb_options}" \
    | install --no-target-directory --mode=0644 -- /dev/stdin "$1/fixkblayout.live-config-dist"
