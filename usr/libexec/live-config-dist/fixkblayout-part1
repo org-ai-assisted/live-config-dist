@@ -19,5 +19,7 @@ kb_variant="$(awk '/variant/{ print $2 }' <<< "${setxkbmap_output}")"
 kb_options="$(awk '/options/{ print $2 }' <<< "${setxkbmap_output}")"
 ## A partition that was not formatted can have a link of this name, to a file of the live system.
 safe-rm --force -- "$1/fixkblayout.live-config-dist"
-## style-ok: lpe-symlink-follow -- removed above, and only root can write to the root directory of the new system.
+## Nor through a link created since: that partition can have a root directory that all can write to.
+set -o noclobber
+## style-ok: lpe-symlink-follow -- noclobber fails on a link to a file.
 printf '%s\n' "${kb_layout}" "${kb_variant}" "${kb_options}" > "$1/fixkblayout.live-config-dist"
