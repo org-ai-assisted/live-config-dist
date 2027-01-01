@@ -17,4 +17,5 @@ setxkbmap_output="$(setxkbmap -query)"
 kb_layout="$(awk '/layout/{ print $2 }' <<< "${setxkbmap_output}")"
 kb_variant="$(awk '/variant/{ print $2 }' <<< "${setxkbmap_output}")"
 kb_options="$(awk '/options/{ print $2 }' <<< "${setxkbmap_output}")"
+## style-ok: lpe-symlink-follow -- "$1" is the root directory of the new system, only root can write there.
 printf '%s\n' "${kb_layout}" "${kb_variant}" "${kb_options}" > "$1/fixkblayout.live-config-dist"
